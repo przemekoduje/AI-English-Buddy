@@ -18,6 +18,7 @@ const TopBar = ({
   user, 
   subscription, 
   onOpenPaywall,
+  onOpenAuth,
   selectedVoice = 'en-US-BrianNeural',
   onVoiceChange,
   onOpenLiveSettings,
@@ -148,7 +149,30 @@ const TopBar = ({
           </svg>
         </button>
 
-        {/* Menu profilu użytkownika z Settings & Głos lektora */}
+        {/* Menu profilu użytkownika lub przycisk logowania dla Gościa */}
+        {user?.is_guest ? (
+          <button
+            type="button"
+            onClick={() => onOpenAuth && onOpenAuth()}
+            style={{
+              height: "38px",
+              padding: "0 16px",
+              borderRadius: "9999px",
+              border: "none",
+              background: "#005BBF",
+              color: "#FFFFFF",
+              fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span>Zaloguj się</span>
+          </button>
+        ) : (
         <div className="topbar-user-wrapper" ref={dropdownRef}>
           <div 
             className={`topbar-user-pill ${isDropdownOpen ? 'active' : ''}`}
@@ -279,6 +303,7 @@ const TopBar = ({
             </div>
           )}
         </div>
+        )}
       </div>
     </header>
   );

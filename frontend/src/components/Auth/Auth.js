@@ -11,7 +11,7 @@ import {
 import logoImg from '../../assets/logo.png';
 import "./Auth.css";
 
-const Auth = ({ onLoginSuccess }) => {
+const Auth = ({ onLoginSuccess, onContinueAsGuest, initialInfoMessage = "" }) => {
   const [isRegistering, setIsRegistering] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState(() => {
@@ -25,7 +25,7 @@ const Auth = ({ onLoginSuccess }) => {
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   const [error, setError] = useState("");
-  const [infoMessage, setInfoMessage] = useState("");
+  const [infoMessage, setInfoMessage] = useState(initialInfoMessage);
   const [loading, setLoading] = useState(false);
 
   // Derive greeting name from saved name or email
@@ -33,8 +33,10 @@ const Auth = ({ onLoginSuccess }) => {
 
   useEffect(() => {
     setError("");
-    setInfoMessage("");
-  }, [isRegistering]);
+    if (!initialInfoMessage) {
+      setInfoMessage("");
+    }
+  }, [isRegistering, initialInfoMessage]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -521,22 +523,44 @@ const Auth = ({ onLoginSuccess }) => {
                   : "Your stories and vocabulary are ready when you are."
                 }
               </div>
-              <a
-                href="https://przemokoduje.com"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  marginTop: "12px",
-                  fontSize: "12.5px",
-                  fontWeight: 500,
-                  color: "#44474F",
-                  textDecoration: "none",
-                }}
-              >
-                <span>←</span>
-                <span>Wróć na przemokoduje.com</span>
-              </a>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "16px", flexWrap: "wrap", marginTop: "12px" }}>
+                {onContinueAsGuest && (
+                  <button
+                    type="button"
+                    onClick={onContinueAsGuest}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      color: "#005BBF",
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    <span>←</span>
+                    <span>Wróć do trybu podglądu (bez logowania)</span>
+                  </button>
+                )}
+                <a
+                  href="https://przemokoduje.com"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "12.5px",
+                    fontWeight: 500,
+                    color: "#44474F",
+                    textDecoration: "none",
+                  }}
+                >
+                  <span>←</span>
+                  <span>Wróć na przemokoduje.com</span>
+                </a>
+              </div>
             </footer>
           </div>
         </section>

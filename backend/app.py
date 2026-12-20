@@ -2404,6 +2404,64 @@ def firebase_oauth_login():
         print(f"Błąd logowania OAuth: {e}")
         return jsonify({"error": f"Server error during social sign-in: {e}"}), 500
 
+
+@app.route("/api/auth/guest", methods=['POST'])
+def guest_demo_login():
+    """Tworzy lub wznawia bezpieczną sesję gościa (tryb podglądu: 3 czytanki, 4 filmy, 5 min Live AI na IP)."""
+    if 'db' not in globals() or db is None:
+        return jsonify({"error": "Database is not available"}), 500
+    client_ip = get_client_ip()
+    ok_ip, retry_ip = check_rate_limit(f"guest_ip:{client_ip}", 30, 600)
+    if not ok_ip:
+        return jsonify({"error": f"Too many demo session requests. Please wait {retry_ip} seconds."}), 429
+
+    try:
+        import hashlib
+        ip_hash = hashlib.sha256(f"speakling_guest_v1:{client_ip}".encode("utf-8")).hexdigest()[:16]
+        guest_email = f"guest_{ip_hash}@demo.speakling.ai"
+
+        user_doc_ref = db.collection('users').document(guest_email)
+        user_snap = user_doc_ref.get()
+        if not user_snap.exists:
+            now_iso = datetime.utcnow().isoformat()
+            init_sub = {
+                'tier': 'starter',
+                'status': 'free',
+                'live_minutes_used': 0.0,
+                'live_minutes_limit': 5.0,
+                'extra_live_minutes': 0.0,
+                'billing_cycle_start': now_iso
+            }
+            user_doc_ref.set({
+                'email': guest_email,
+                'full_name': 'Gość (Tryb podglądu)',
+                'is_guest': True,
+                'created_at': firestore.SERVER_TIMESTAMP,
+                'subscription': init_sub
+            })
+
+        token = secrets.token_hex(32)
+        db.collection('sessions').document(token).set({
+            'email': guest_email,
+            'provider': 'guest_demo',
+            'is_guest': True,
+            'created_at': firestore.SERVER_TIMESTAMP
+        })
+
+        sub = get_user_subscription(guest_email)
+        return jsonify({
+            "token": token,
+            "email": guest_email,
+            "full_name": "Gość (Demo)",
+            "name": "Gość (Demo)",
+            "is_guest": True,
+            "is_admin": False,
+            "subscription": sub
+        }), 200
+    except Exception as e:
+        print(f"Błąd tworzenia sesji gościa: {e}")
+        return jsonify({"error": f"Guest demo session error: {e}"}), 500
+
 @app.route("/api/logout", methods=['POST'])
 def logout():
     if 'db' not in globals() or db is None:

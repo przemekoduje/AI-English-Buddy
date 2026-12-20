@@ -19,7 +19,9 @@ export const getAuthHeaders = (extra = {}) => {
   const headers = { ...extra };
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      const raw = window.localStorage.getItem('buddy_user');
+      const raw =
+        window.localStorage.getItem('buddy_user') ||
+        window.localStorage.getItem('buddy_guest_user');
       const token = raw ? JSON.parse(raw)?.token : null;
       if (token) {
         headers['X-Session-Token'] = token;

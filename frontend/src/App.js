@@ -21,6 +21,37 @@ import CookieNotice from './components/CookieNotice';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { firebaseAuth } from './config/firebase';
 
+const DEFAULT_GUEST_SUBSCRIPTION = {
+  tier: 'starter',
+  status: 'free',
+  name: 'Tryb podglądu (Demo)',
+  can_access_mastery: false,
+  can_access_media: false,
+  can_access_industry_modes: false,
+  can_buy_topup: false,
+  minutes_remaining: 5.0,
+  live_minutes_limit: 5.0,
+  is_admin: false,
+};
+
+function createLocalGuestUser() {
+  try {
+    const cached = localStorage.getItem('buddy_guest_user');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && parsed.is_guest) return parsed;
+    }
+  } catch (e) {}
+  return {
+    email: 'guest@demo.speakling.ai',
+    name: 'Gość (Demo)',
+    full_name: 'Gość (Demo)',
+    is_guest: true,
+    token: '',
+    subscription: DEFAULT_GUEST_SUBSCRIPTION,
+  };
+}
+
 function App() {
   const [currentView, setCurrentView] = useState(() => {
     const savedView = localStorage.getItem("buddy_current_view");
@@ -29,8 +60,17 @@ function App() {
   });
   const [user, setUser] = useState(() => {
     const stored = localStorage.getItem("buddy_user");
-    return stored ? JSON.parse(stored) : null;
+    return stored ? JSON.parse(stored) : createLocalGuestUser();
   });
+  const [showAuthScreen, setShowAuthScreen] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('auth') === '1' || params.get('login') === '1';
+    } catch (e) {
+      return false;
+    }
+  });
+  const [authPromptMessage, setAuthPromptMessage] = useState("");
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [selectedVoice, setSelectedVoice] = useState(() => {
@@ -53,10 +93,52 @@ function App() {
   const [phonemicModalOpen, setPhonemicModalOpen] = useState(false);
   const [semanticModalOpen, setSemanticModalOpen] = useState(false);
 
+  const openAuthScreen = (message = "") => {
+    setAuthPromptMessage(message);
+    setShowAuthScreen(true);
+  };
+
   const openPaywall = (reason = null) => {
+    if (user?.is_guest) {
+      const msg =
+        reason?.feature === 'media_custom_video'
+          ? "Załóż darmowe konto lub zaloguj się, aby dodawać własne filmy z YouTube."
+          : reason?.feature === 'live_quota'
+            ? "Wykorzystałeś 5-minutowy limit rozmowy Live w trybie gościa. Zaloguj się, aby kontynuować."
+            : "Załóż darmowe konto lub zaloguj się, aby zapisać postępy i odblokować pełne funkcje Speakling.";
+      openAuthScreen(msg);
+      return;
+    }
     setPaywallReason(reason);
     setPaywallOpen(true);
   };
+
+  // Automatyczna inicjalizacja sesji gościa na backendzie (5 min Live AI + TTS bez logowania)
+  useEffect(() => {
+    if (!user?.is_guest) return;
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/api/auth/guest`, { method: 'POST' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !data.token) return;
+        const guestUser = {
+          ...data,
+          name: data.name || data.full_name || 'Gość (Demo)',
+          is_guest: true,
+        };
+        try {
+          localStorage.setItem('buddy_guest_user', JSON.stringify(guestUser));
+        } catch (e) {}
+        setUser((prev) => (prev && !prev.is_guest ? prev : guestUser));
+        if (data.subscription) {
+          setSubscription(data.subscription);
+        }
+      })
+      .catch((err) => console.warn('Guest session init failed:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.is_guest]);
 
   const userToken = user?.token;
 
@@ -288,8 +370,12 @@ function App() {
   }, [user]);
 
   const handleLoginSuccess = (userData) => {
-    localStorage.setItem("buddy_user", JSON.stringify(userData));
-    setUser(userData);
+    const authenticatedUser = { ...userData, is_guest: false };
+    localStorage.setItem("buddy_user", JSON.stringify(authenticatedUser));
+    localStorage.removeItem("buddy_guest_user");
+    setUser(authenticatedUser);
+    setShowAuthScreen(false);
+    setAuthPromptMessage("");
     if (userData.subscription) {
       setSubscription(userData.subscription);
     }
@@ -299,7 +385,7 @@ function App() {
     try {
       await firebaseSignOut(firebaseAuth);
     } catch (e) {}
-    if (user && user.token) {
+    if (user && user.token && !user.is_guest) {
       try {
         await fetch(`${API_BASE_URL}/api/logout`, {
           method: "POST",
@@ -319,11 +405,13 @@ function App() {
     localStorage.removeItem("media_buddy_last_video_id");
     localStorage.removeItem("media_buddy_last_youtube_id");
     localStorage.removeItem("media_buddy_video_progress");
-    setUser(null);
-    setSubscription(null);
+    setUser(createLocalGuestUser());
+    setSubscription(DEFAULT_GUEST_SUBSCRIPTION);
+    setIsAdmin(false);
     setGeneratedText("");
     setCurrentStoryTitle("");
     setCurrentStoryId(null);
+    setShowAuthScreen(true);
   };
 
   const handleNavigate = (view) => {
@@ -355,10 +443,17 @@ function App() {
     }
   };
 
-  if (!user) {
+  if (showAuthScreen || !user) {
     return (
       <>
-        <Auth onLoginSuccess={handleLoginSuccess} />
+        <Auth
+          onLoginSuccess={handleLoginSuccess}
+          onContinueAsGuest={() => {
+            setShowAuthScreen(false);
+            setAuthPromptMessage("");
+          }}
+          initialInfoMessage={authPromptMessage}
+        />
         <CookieNotice />
       </>
     );
@@ -371,7 +466,7 @@ function App() {
         currentView={currentView} 
         onNavigate={handleNavigate} 
         user={user} 
-        onLogout={handleLogout} 
+        onLogout={user?.is_guest ? () => openAuthScreen() : handleLogout} 
         isAdmin={isAdmin}
         subscription={subscription}
         onOpenPaywall={openPaywall}
@@ -387,11 +482,65 @@ function App() {
           user={user} 
           subscription={subscription}
           onOpenPaywall={openPaywall}
+          onOpenAuth={() => openAuthScreen()}
           selectedVoice={selectedVoice}
           onVoiceChange={handleVoiceChange}
           onOpenLiveSettings={handleOpenLiveSettings}
           onLogout={handleLogout}
         />
+        {user?.is_guest && (
+          <div
+            style={{
+              background: "linear-gradient(90deg, #E8F0FE 0%, #F4F6FA 100%)",
+              borderBottom: "1px solid #D2E3FC",
+              padding: "8px 24px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              flexWrap: "wrap",
+              fontSize: "13px",
+              color: "#191C23",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <span
+                style={{
+                  background: "#005BBF",
+                  color: "#FFFFFF",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  borderRadius: "9999px",
+                  letterSpacing: "0.03em",
+                }}
+              >
+                TRYB PODGLĄDU
+              </span>
+              <span>
+                Testujesz Speakling bez logowania: <strong>3 czytanki</strong>, <strong>4 filmy w Media Buddy</strong> oraz{" "}
+                <strong>5 min rozmowy Live AI</strong>.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openAuthScreen()}
+              style={{
+                background: "#005BBF",
+                color: "#FFFFFF",
+                border: "none",
+                borderRadius: "9999px",
+                padding: "5px 14px",
+                fontSize: "12.5px",
+                fontWeight: 600,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Zaloguj się / Załóż konto →
+            </button>
+          </div>
+        )}
         <div className="view-container">
           {currentView === 'dashboard' ? (
             <Dashboard 

@@ -549,6 +549,23 @@ const SavedStories = ({ user, subscription, onOpenPaywall, onSelectStory, onStar
   const userToken = user?.token;
 
   const loadStories = useCallback(async () => {
+    if (user?.is_guest) {
+      const demoList = DEMO_STORIES.slice(0, 3).map(demo => ({
+        id: demo.id,
+        title: demo.title,
+        text: demo.text,
+        level: demo.level,
+        cefr_level: demo.level,
+        category: demo.category,
+        topics: demo.topics,
+        read_progress: parseInt(localStorage.getItem(`buddy_story_progress_${demo.id}`) || "0", 10),
+        coverImage: demo.coverImage || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80",
+        isDemo: true
+      }));
+      setStories(demoList);
+      setLoading(false);
+      return;
+    }
     if (!userToken) {
       setLoading(false);
       return;
@@ -611,7 +628,7 @@ const SavedStories = ({ user, subscription, onOpenPaywall, onSelectStory, onStar
     } finally {
       setLoading(false);
     }
-  }, [userToken]);
+  }, [userToken, user?.is_guest]);
 
   useEffect(() => {
     loadStories();

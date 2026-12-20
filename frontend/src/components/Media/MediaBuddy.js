@@ -858,8 +858,9 @@ function MediaBuddy({ user, subscription, onOpenPaywall, onNavigate }) {
   }, [unwatchedSortOrder]);
 
   const allVideos = useMemo(() => {
+    if (user?.is_guest) return CURATED_VIDEOS.slice(0, 4);
     return isStarterUser ? CURATED_VIDEOS : [...CURATED_VIDEOS, ...customVideos];
-  }, [customVideos, isStarterUser]);
+  }, [customVideos, isStarterUser, user?.is_guest]);
 
   const getVideoProg = useCallback((vid) => {
     if (!vid) return null;
