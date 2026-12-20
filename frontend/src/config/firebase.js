@@ -33,6 +33,6 @@ linkedinProvider.addScope('email');
 // Przełączniki widoczności dostawców OAuth — włączane po dodaniu kluczy w Firebase Auth
 export const SOCIAL_AUTH_CONFIG = {
   google: true,
-  facebook: process.env.REACT_APP_ENABLE_FACEBOOK_AUTH === 'true',
+  facebook: true,
   linkedin: process.env.REACT_APP_ENABLE_LINKEDIN_AUTH === 'true',
 };
