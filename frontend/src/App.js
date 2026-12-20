@@ -17,6 +17,7 @@ import GoodToKnow, { DualNBackModal, BreathingModal, PhonemicFluencyModal, Seman
 import HelpFeedback from './components/Help/HelpFeedback';
 import PaywallModal from './components/Paywall/PaywallModal';
 import { HintsProvider, ShortcutsModal } from './features/hints';
+import CookieNotice from './components/CookieNotice';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { firebaseAuth } from './config/firebase';
 
@@ -355,7 +356,12 @@ function App() {
   };
 
   if (!user) {
-    return <Auth onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <>
+        <Auth onLoginSuccess={handleLoginSuccess} />
+        <CookieNotice />
+      </>
+    );
   }
 
   return (
@@ -586,6 +592,7 @@ function App() {
         </button>
       )}
       <ShortcutsModal />
+      <CookieNotice />
     </div>
     </HintsProvider>
   );

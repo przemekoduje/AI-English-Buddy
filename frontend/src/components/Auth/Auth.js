@@ -480,7 +480,15 @@ const Auth = ({ onLoginSuccess }) => {
                     />
                     <span className="custom-checkbox"></span>
                     <span className="checkbox-text">
-                      I agree to the Terms of Service and Privacy Policy.
+                      I agree to the Terms of Service and{" "}
+                      <a
+                        href="https://przemokoduje.com/privacy.html#cookies"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#005BBF", textDecoration: "underline" }}
+                      >
+                        Privacy &amp; Cookies Policy
+                      </a>.
                     </span>
                   </label>
                 </div>
@@ -540,9 +548,23 @@ const Auth = ({ onLoginSuccess }) => {
           © 2026 Speakling
         </div>
         <div className="auth-footer-links">
-          <button type="button" onClick={() => setInfoMessage("Privacy policy is available in app documentation.")}>Privacy</button>
-          <button type="button" onClick={() => setInfoMessage("Terms of service are standard for educational software.")}>Terms</button>
-          <button type="button" onClick={() => setInfoMessage("Need help? Reach out to support at contact@przemokoduje.com")}>Help</button>
+          <a
+            href="https://przemokoduje.com/privacy.html#cookies"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "inherit", textDecoration: "none", fontSize: "inherit" }}
+          >
+            Privacy &amp; Cookies
+          </a>
+          <a
+            href="https://przemokoduje.com/data-deletion.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "inherit", textDecoration: "none", fontSize: "inherit" }}
+          >
+            Data Deletion
+          </a>
+          <button type="button" onClick={() => setInfoMessage("Need help? Reach out to support at kontakt@przemokoduje.com")}>Help</button>
         </div>
       </footer>
     </div>

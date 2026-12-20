@@ -1287,6 +1287,7 @@ function MediaBuddy({ user, subscription, onOpenPaywall, onNavigate }) {
 
     try {
       playerRef.current = new window.YT.Player("youtube-player", {
+        host: "https://www.youtube-nocookie.com",
         height: "100%",
         width: "100%",
         videoId: videoId,
