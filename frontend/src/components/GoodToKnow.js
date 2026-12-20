@@ -242,7 +242,7 @@ export const DualNBackGame = ({ onClose }) => {
       nbackAudioCtxRef.current = new AudioCtx();
     }
     if (nbackAudioCtxRef.current.state === 'suspended') {
-      nbackAudioCtxRef.current.resume().catch(() => {});
+      nbackAudioCtxRef.current.resume().catch(() => { });
     }
     return nbackAudioCtxRef.current;
   }, []);
@@ -259,7 +259,7 @@ export const DualNBackGame = ({ onClose }) => {
       gain.connect(ctx.destination);
       osc.start();
       keepaliveOscRef.current = osc;
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   const stopKeepalive = useCallback(() => {
@@ -267,7 +267,7 @@ export const DualNBackGame = ({ onClose }) => {
       try {
         keepaliveOscRef.current.stop();
         keepaliveOscRef.current.disconnect();
-      } catch (e) {}
+      } catch (e) { }
       keepaliveOscRef.current = null;
     }
   }, []);
@@ -296,14 +296,14 @@ export const DualNBackGame = ({ onClose }) => {
       try {
         activeSourceRef.current.stop();
         activeSourceRef.current.disconnect();
-      } catch (e) {}
+      } catch (e) { }
       activeSourceRef.current = null;
     }
     if (letterAudioRef.current) {
       try {
         letterAudioRef.current.pause();
         letterAudioRef.current.currentTime = 0;
-      } catch (e) {}
+      } catch (e) { }
       letterAudioRef.current = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -311,7 +311,7 @@ export const DualNBackGame = ({ onClose }) => {
         if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
           window.speechSynthesis.cancel();
         }
-      } catch (e) {}
+      } catch (e) { }
     }
   }, []);
 
@@ -337,7 +337,7 @@ export const DualNBackGame = ({ onClose }) => {
         source.start(0);
         activeSourceRef.current = source;
         return;
-      } catch (e) {}
+      } catch (e) { }
     }
 
     // 2) Second path: Cached MP3 data URI (while decoding buffer for next use)
@@ -349,9 +349,9 @@ export const DualNBackGame = ({ onClose }) => {
       try {
         const audio = new Audio(cachedObj.dataUri);
         letterAudioRef.current = audio;
-        audio.play().catch(() => {});
+        audio.play().catch(() => { });
         return;
-      } catch (e) {}
+      } catch (e) { }
     } else {
       fetchNBackLetterAudio(letter, ctx);
     }
@@ -368,7 +368,7 @@ export const DualNBackGame = ({ onClose }) => {
         utterance.rate = 0.98;
         utterance.pitch = 1.0;
         window.speechSynthesis.speak(utterance);
-      } catch (e) {}
+      } catch (e) { }
     };
 
     speakTimeoutRef.current = setTimeout(triggerFallbackSpeech, 25);
@@ -537,7 +537,7 @@ export const DualNBackGame = ({ onClose }) => {
       stopLetterAudio();
       stopKeepalive();
       if (nbackAudioCtxRef.current && nbackAudioCtxRef.current.state !== 'closed') {
-        nbackAudioCtxRef.current.close().catch(() => {});
+        nbackAudioCtxRef.current.close().catch(() => { });
         nbackAudioCtxRef.current = null;
       }
     };
@@ -799,9 +799,8 @@ export const DualNBackGame = ({ onClose }) => {
             return (
               <div
                 key={idx}
-                className={`nback-cell ${isCenter ? 'center-cell' : ''} ${
-                  isHighlighted ? 'active' : ''
-                }`}
+                className={`nback-cell ${isCenter ? 'center-cell' : ''} ${isHighlighted ? 'active' : ''
+                  }`}
               >
                 {isCenter && (
                   <div className="nback-center-indicator">
@@ -837,8 +836,8 @@ export const DualNBackGame = ({ onClose }) => {
               {posFeedback === 'hit'
                 ? 'Trafienie!'
                 : posFeedback === 'false_alarm'
-                ? 'Pomyłka'
-                : `Taka sama pozycja co ${nLevel} wstecz`}
+                  ? 'Pomyłka'
+                  : `Taka sama pozycja co ${nLevel} wstecz`}
             </span>
           </button>
 
@@ -876,8 +875,8 @@ export const DualNBackGame = ({ onClose }) => {
               {letterFeedback === 'hit'
                 ? 'Trafienie!'
                 : letterFeedback === 'false_alarm'
-                ? 'Pomyłka'
-                : `Taka sama litera co ${nLevel} wstecz`}
+                  ? 'Pomyłka'
+                  : `Taka sama litera co ${nLevel} wstecz`}
             </span>
           </button>
         </div>
@@ -895,8 +894,8 @@ export const DualNBackGame = ({ onClose }) => {
               {roundResult.totalAccuracy >= 80
                 ? `Świetny wynik! Twój bufor jest gotowy na poziom ${Math.min(4, roundResult.nLevel + 1)}-Back.`
                 : roundResult.totalAccuracy >= 50
-                ? `Optymalna strefa neuroplastyczności. Kontynuuj poziom ${roundResult.nLevel}-Back.`
-                : `Zalecana rozgrzewka na poziomie ${Math.max(1, roundResult.nLevel - 1)}-Back.`}
+                  ? `Optymalna strefa neuroplastyczności. Kontynuuj poziom ${roundResult.nLevel}-Back.`
+                  : `Zalecana rozgrzewka na poziomie ${Math.max(1, roundResult.nLevel - 1)}-Back.`}
             </div>
           </div>
 
@@ -1141,13 +1140,7 @@ export const BreathingExercise = ({ onClose }) => {
   return (
     <div className="breathing-widget breathing-modal-card">
       <div className="breathing-modal-header">
-        <span className="nback-mono-badge">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          PARASYMPATYCZNY RESET UKŁADU NERWOWEGO
-        </span>
+
         {onClose && (
           <button
             type="button"
@@ -1181,7 +1174,6 @@ export const BreathingExercise = ({ onClose }) => {
       <div className="breathing-lofi-panel">
         <div className="breathing-lofi-top">
           <div className="breathing-lofi-active">
-            <span className="breathing-lofi-icon" aria-hidden="true">{soundscape.icon}</span>
             <div className="breathing-lofi-meta">
               <span className="breathing-lofi-title">{soundscape.label} <span className="breathing-lofi-tag">LO-FI</span></span>
               <span className="breathing-lofi-desc">{soundscape.description}</span>
@@ -1515,7 +1507,7 @@ export const PhonemicFluencyGame = ({ onClose }) => {
         setBestScore(wordCount);
         try {
           localStorage.setItem(PHONEMIC_STORAGE_KEY, String(wordCount));
-        } catch (e) {}
+        } catch (e) { }
       }
     }
   }, [isRunning, timeLeft, wordCount, bestScore]);
@@ -1640,7 +1632,7 @@ export const PhonemicFluencyGame = ({ onClose }) => {
           recognitionRef.current.onend = null;
           recognitionRef.current.onerror = null;
           recognitionRef.current.stop();
-        } catch (e) {}
+        } catch (e) { }
         recognitionRef.current = null;
       }
       return;
@@ -1691,7 +1683,7 @@ export const PhonemicFluencyGame = ({ onClose }) => {
           } catch (e) {
             setTimeout(() => {
               if (isMounted && isRunningRef.current && isMicActiveRef.current) {
-                try { rec.start(); } catch (err) {}
+                try { rec.start(); } catch (err) { }
               }
             }, 200);
           }
@@ -1713,7 +1705,7 @@ export const PhonemicFluencyGame = ({ onClose }) => {
           rec.onend = null;
           rec.onerror = null;
           rec.stop();
-        } catch (e) {}
+        } catch (e) { }
       }
       recognitionRef.current = null;
     };
@@ -1739,7 +1731,7 @@ export const PhonemicFluencyGame = ({ onClose }) => {
     isRunningRef.current = false;
     setIsRunning(false);
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (e) {}
+      try { recognitionRef.current.stop(); } catch (e) { }
     }
     if (timeLeft < 60 && wordCount > 0) {
       setRoundFinished(true);
@@ -1747,7 +1739,7 @@ export const PhonemicFluencyGame = ({ onClose }) => {
         setBestScore(wordCount);
         try {
           localStorage.setItem(PHONEMIC_STORAGE_KEY, String(wordCount));
-        } catch (e) {}
+        } catch (e) { }
       }
     }
   }, [timeLeft, wordCount, bestScore]);
@@ -2118,8 +2110,8 @@ export const PhonemicFluencyGame = ({ onClose }) => {
               {wordCount >= 16
                 ? 'Powyżej normy (16+ słów)! Błyskawiczny dostęp do słownika mentalnego.'
                 : wordCount >= 12
-                ? 'Wynik w normie (12–15 słów). Twój bufor werbalny pracuje prawidłowo.'
-                : 'Poniżej normy (<12 słów). Spróbuj jeszcze raz, mówiąc po angielsku lub po polsku!'}
+                  ? 'Wynik w normie (12–15 słów). Twój bufor werbalny pracuje prawidłowo.'
+                  : 'Poniżej normy (<12 słów). Spróbuj jeszcze raz, mówiąc po angielsku lub po polsku!'}
             </div>
           </div>
         </div>
@@ -2220,7 +2212,7 @@ export const SemanticFluencyGame = ({ onClose }) => {
         setBestScore(itemCount);
         try {
           localStorage.setItem(SEMANTIC_STORAGE_KEY, String(itemCount));
-        } catch (e) {}
+        } catch (e) { }
       }
     }
   }, [isRunning, timeLeft, itemCount, bestScore]);
@@ -2351,7 +2343,7 @@ export const SemanticFluencyGame = ({ onClose }) => {
           recognitionRef.current.onend = null;
           recognitionRef.current.onerror = null;
           recognitionRef.current.stop();
-        } catch (e) {}
+        } catch (e) { }
         recognitionRef.current = null;
       }
       return;
@@ -2402,7 +2394,7 @@ export const SemanticFluencyGame = ({ onClose }) => {
           } catch (e) {
             setTimeout(() => {
               if (isMounted && isRunningRef.current && isMicActiveRef.current) {
-                try { rec.start(); } catch (err) {}
+                try { rec.start(); } catch (err) { }
               }
             }, 200);
           }
@@ -2424,7 +2416,7 @@ export const SemanticFluencyGame = ({ onClose }) => {
           rec.onend = null;
           rec.onerror = null;
           rec.stop();
-        } catch (e) {}
+        } catch (e) { }
       }
       recognitionRef.current = null;
     };
@@ -2450,7 +2442,7 @@ export const SemanticFluencyGame = ({ onClose }) => {
     isRunningRef.current = false;
     setIsRunning(false);
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (e) {}
+      try { recognitionRef.current.stop(); } catch (e) { }
     }
     if (timeLeft < 60 && itemCount > 0) {
       setRoundFinished(true);
@@ -2458,7 +2450,7 @@ export const SemanticFluencyGame = ({ onClose }) => {
         setBestScore(itemCount);
         try {
           localStorage.setItem(SEMANTIC_STORAGE_KEY, String(itemCount));
-        } catch (e) {}
+        } catch (e) { }
       }
     }
   }, [timeLeft, itemCount, bestScore]);
@@ -2830,8 +2822,8 @@ export const SemanticFluencyGame = ({ onClose }) => {
               {itemCount >= 18
                 ? 'Znakomita płynność semantyczna (18+ obiektów)! Sieci skojarzeń są w pełni rozgrzane.'
                 : itemCount >= 12
-                ? 'Dobry wynik (12–17 obiektów). Kontynuuj rozgrzewkę na kolejnej kategorii.'
-                : 'Rozgrzewka (<12 obiektów). Spróbuj wizualizować miejsce związane z tą kategorią!'}
+                  ? 'Dobry wynik (12–17 obiektów). Kontynuuj rozgrzewkę na kolejnej kategorii.'
+                  : 'Rozgrzewka (<12 obiektów). Spróbuj wizualizować miejsce związane z tą kategorią!'}
             </div>
           </div>
         </div>

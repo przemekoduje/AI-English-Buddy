@@ -94,6 +94,26 @@
         "source": "/mobile/:path*",
         "destination": "/speakling/mobile/:path*",
         "type": 302
+      },
+      {
+        "source": "/agent",
+        "destination": "https://agent.przemokoduje.com",
+        "type": 302
+      },
+      {
+        "source": "/agent/:path*",
+        "destination": "https://agent.przemokoduje.com/:path*",
+        "type": 302
+      },
+      {
+        "source": "/agentos",
+        "destination": "https://agent.przemokoduje.com",
+        "type": 302
+      },
+      {
+        "source": "/agentos/:path*",
+        "destination": "https://agent.przemokoduje.com/:path*",
+        "type": 302
       }
     ],
     "rewrites": [
