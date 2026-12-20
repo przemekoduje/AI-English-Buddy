@@ -644,6 +644,8 @@ const Sidebar = ({
 
             <a
               href="https://przemokoduje.com"
+              target="_blank"
+              rel="noopener noreferrer"
               className="sidebar-footer-link"
               title="Przejdź do przemokoduje.com"
             >
