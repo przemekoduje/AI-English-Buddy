@@ -11,7 +11,7 @@ import threading
 import asyncio
 import edge_tts
 import firebase_admin
-from firebase_admin import credentials, firestore
+from firebase_admin import credentials, firestore, auth as fb_auth
 import hashlib
 import hmac
 import smtplib
@@ -2312,6 +2312,97 @@ def login():
     except Exception as e:
         print(f"Błąd logowania: {e}")
         return jsonify({"error": f"Server error during login: {e}"}), 500
+
+
+@app.route("/api/auth/firebase", methods=['POST'])
+def firebase_oauth_login():
+    """Weryfikuje Firebase ID Token (Google, Facebook, LinkedIn OIDC) i zakłada standardową sesję Speakling."""
+    if 'db' not in globals() or db is None:
+        return jsonify({"error": "Database is not available"}), 500
+    client_ip = get_client_ip()
+    ok_ip, retry_ip = check_rate_limit(f"oauth_ip:{client_ip}", 30, 600)
+    if not ok_ip:
+        return jsonify({"error": f"Too many login attempts. Please wait {retry_ip} seconds."}), 429
+
+    data = request.get_json() or {}
+    id_token = (data.get("idToken") or "").strip()
+    if not id_token:
+        return jsonify({"error": "Missing Firebase ID token."}), 400
+
+    try:
+        decoded = fb_auth.verify_id_token(id_token)
+    except Exception as e:
+        print(f"Błąd weryfikacji Firebase ID token: {e}")
+        return jsonify({"error": "Invalid or expired authentication token."}), 401
+
+    email = (decoded.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"error": "This provider did not return an email address. Please allow email access or sign in with Google/email."}), 400
+
+    firebase_uid = decoded.get("uid", "")
+    full_name = (decoded.get("name") or "").strip()
+    avatar_url = (decoded.get("picture") or "").strip()
+    provider_id = (decoded.get("firebase", {}) or {}).get("sign_in_provider", "oauth")
+
+    try:
+        user_doc_ref = db.collection('users').document(email)
+        user_snap = user_doc_ref.get()
+
+        if not user_snap.exists:
+            now_iso = datetime.utcnow().isoformat()
+            init_sub = {
+                'tier': 'starter',
+                'status': 'free',
+                'live_minutes_used': 0.0,
+                'live_minutes_limit': SUBSCRIPTION_PLANS['starter']['live_minutes_limit'],
+                'extra_live_minutes': 0.0,
+                'billing_cycle_start': now_iso
+            }
+            user_doc_ref.set({
+                'email': email,
+                'full_name': full_name or email.split('@')[0],
+                'avatar_url': avatar_url,
+                'firebase_uid': firebase_uid,
+                'auth_providers': [provider_id],
+                'created_at': firestore.SERVER_TIMESTAMP,
+                'subscription': init_sub
+            })
+            effective_name = full_name or email.split('@')[0]
+            effective_avatar = avatar_url
+        else:
+            user_data = user_snap.to_dict() or {}
+            updates = {'firebase_uid': firebase_uid}
+            existing_providers = user_data.get('auth_providers') or []
+            if provider_id not in existing_providers:
+                updates['auth_providers'] = existing_providers + [provider_id]
+            if full_name and not user_data.get('full_name'):
+                updates['full_name'] = full_name
+            if avatar_url and not user_data.get('avatar_url'):
+                updates['avatar_url'] = avatar_url
+            user_doc_ref.set(updates, merge=True)
+            effective_name = user_data.get("full_name") or full_name or email.split('@')[0]
+            effective_avatar = user_data.get("avatar_url") or user_data.get("photo_url") or user_data.get("picture") or avatar_url
+
+        token = secrets.token_hex(32)
+        db.collection('sessions').document(token).set({
+            'email': email,
+            'provider': provider_id,
+            'created_at': firestore.SERVER_TIMESTAMP
+        })
+
+        sub = get_user_subscription(email)
+        admin = is_admin(email)
+        return jsonify({
+            "token": token,
+            "email": email,
+            "full_name": effective_name,
+            "avatar_url": effective_avatar,
+            "is_admin": admin,
+            "subscription": sub
+        }), 200
+    except Exception as e:
+        print(f"Błąd logowania OAuth: {e}")
+        return jsonify({"error": f"Server error during social sign-in: {e}"}), 500
 
 @app.route("/api/logout", methods=['POST'])
 def logout():

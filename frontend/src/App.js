@@ -17,6 +17,8 @@ import GoodToKnow, { DualNBackModal, BreathingModal, PhonemicFluencyModal, Seman
 import HelpFeedback from './components/Help/HelpFeedback';
 import PaywallModal from './components/Paywall/PaywallModal';
 import { HintsProvider, ShortcutsModal } from './features/hints';
+import { signOut as firebaseSignOut } from 'firebase/auth';
+import { firebaseAuth } from './config/firebase';
 
 function App() {
   const [currentView, setCurrentView] = useState(() => {
@@ -293,6 +295,9 @@ function App() {
   };
 
   const handleLogout = async () => {
+    try {
+      await firebaseSignOut(firebaseAuth);
+    } catch (e) {}
     if (user && user.token) {
       try {
         await fetch(`${API_BASE_URL}/api/logout`, {
