@@ -507,10 +507,28 @@ const Auth = ({ onLoginSuccess }) => {
 
             {/* Bottom Card Note */}
             <footer className="auth-card-footer">
-              {isRegistering 
-                ? "Your progress belongs to you. Manage your account anytime."
-                : "Your stories and vocabulary are ready when you are."
-              }
+              <div>
+                {isRegistering 
+                  ? "Your progress belongs to you. Manage your account anytime."
+                  : "Your stories and vocabulary are ready when you are."
+                }
+              </div>
+              <a
+                href="https://przemokoduje.com"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  marginTop: "12px",
+                  fontSize: "12.5px",
+                  fontWeight: 500,
+                  color: "#44474F",
+                  textDecoration: "none",
+                }}
+              >
+                <span>←</span>
+                <span>Wróć na przemokoduje.com</span>
+              </a>
             </footer>
           </div>
         </section>
