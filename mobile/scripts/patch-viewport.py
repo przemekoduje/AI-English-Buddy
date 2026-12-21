@@ -18,6 +18,39 @@ DIST_DIR = os.path.join(os.path.dirname(__file__), '..', 'dist')
 OLD_VIEWPORT = 'width=device-width, initial-scale=1, shrink-to-fit=no'
 NEW_VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no'
 
+# Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) for Expo Web
+GTM_SNIPPET = '''<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function() {
+    var consent = null;
+    try {
+      var m = document.cookie.match(/(?:^|;\\s*)pk_cookie_consent=(all|essential)/);
+      if (m) consent = m[1];
+    } catch (e) {}
+    if (!consent) {
+      try {
+        var ls = window.localStorage && localStorage.getItem('przemokoduje_cookie_consent_v2');
+        if (ls === 'all' || ls === 'essential') consent = ls;
+      } catch (e) {}
+    }
+    var granted = consent === 'all' ? 'granted' : 'denied';
+    gtag('consent', 'default', {
+      analytics_storage: granted,
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      functionality_storage: 'granted',
+      security_storage: 'granted',
+      wait_for_update: 500
+    });
+    window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', app_name: 'speakling_mobile' });
+  })();
+</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3"></script>
+'''
+
 # JS injected right before </head> — blocks pinch-zoom on iOS Safari AND redirects desktop resize to desktop version
 PINCH_ZOOM_BLOCKER = '''<script>
 // Disable pinch-zoom on iOS Safari (ignores user-scalable=no since iOS 10)
@@ -85,7 +118,10 @@ for path in html_files:
         content = content.replace(OLD_VIEWPORT, NEW_VIEWPORT)
         changed = True
 
-    # 2. Inject JS blocker & desktop redirect before </head>
+    # 2. Inject GTM + Consent Mode v2 & JS blocker before </head>
+    if 'GTM-WTVVCPG3' not in content and '<head>' in content:
+        content = content.replace('<head>', '<head>\n' + GTM_SNIPPET, 1)
+        changed = True
     if '// Disable pinch-zoom on iOS Safari' in content:
         content = re.sub(r'<script>\s*// Disable pinch-zoom on iOS Safari.*?</script>', PINCH_ZOOM_BLOCKER, content, flags=re.DOTALL)
         changed = True

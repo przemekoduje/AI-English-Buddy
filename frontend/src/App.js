@@ -18,6 +18,7 @@ import HelpFeedback from './components/Help/HelpFeedback';
 import PaywallModal from './components/Paywall/PaywallModal';
 import { HintsProvider, ShortcutsModal } from './features/hints';
 import CookieNotice from './components/CookieNotice';
+import { trackEvent, trackPageView } from './utils/analytics';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { firebaseAuth } from './config/firebase';
 
@@ -99,6 +100,10 @@ function App() {
   };
 
   const openPaywall = (reason = null) => {
+    trackEvent("paywall_open", {
+      reason: typeof reason === "string" ? reason : (reason?.feature || "manual"),
+      is_guest: Boolean(user?.is_guest),
+    });
     if (user?.is_guest) {
       const msg =
         reason?.feature === 'media_custom_video'
@@ -113,9 +118,16 @@ function App() {
     setPaywallOpen(true);
   };
 
+  // Pomiar odsłon SPA (GTM dataLayer) przy każdej zmianie widoku / ekranu logowania
+  useEffect(() => {
+    const viewName = showAuthScreen ? "auth" : (currentView || "workspace");
+    trackPageView(`/speakling/${viewName}`, `Speakling — ${viewName}`);
+  }, [currentView, showAuthScreen]);
+
   // Automatyczna inicjalizacja sesji gościa na backendzie (5 min Live AI + TTS bez logowania)
   useEffect(() => {
     if (!user?.is_guest) return;
+    trackEvent("guest_mode_start", { view: currentView || "workspace" });
     let cancelled = false;
     fetch(`${API_BASE_URL}/api/auth/guest`, { method: 'POST' })
       .then((res) => (res.ok ? res.json() : null))
@@ -330,6 +342,7 @@ function App() {
     const sessionId = params.get('session_id');
 
     if (payment === 'success') {
+      trackEvent("purchase", { provider: "stripe", session_id: sessionId || "" });
       if (sessionId && user?.token) {
         fetch(`${API_BASE_URL}/api/stripe/verify-session`, {
           method: 'POST',

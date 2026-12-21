@@ -3,6 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      (function() {
+        var consent = null;
+        try {
+          var m = document.cookie.match(/(?:^|;\s*)pk_cookie_consent=(all|essential)/);
+          if (m) consent = m[1];
+        } catch (e) {}
+        if (!consent) {
+          try {
+            var ls = window.localStorage && localStorage.getItem('przemokoduje_cookie_consent_v2');
+            if (ls === 'all' || ls === 'essential') consent = ls;
+          } catch (e) {}
+        }
+        var granted = consent === 'all' ? 'granted' : 'denied';
+        gtag('consent', 'default', {
+          analytics_storage: granted,
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', app_name: 'speakling' });
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3"></script>
     <script>
       (function() {
         var isPhoneDevice = /Mobi|Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent) || 
@@ -49,6 +79,7 @@
     <title>Speakling - AI English Tutor</title>
   </head>
   <body>
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WTVVCPG3" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <!--

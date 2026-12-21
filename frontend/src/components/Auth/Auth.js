@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { signInWithPopup } from "firebase/auth";
 import { API_BASE_URL } from '../../config';
+import { trackEvent } from '../../utils/analytics';
 import {
   firebaseAuth,
   googleProvider,
@@ -97,6 +98,7 @@ const Auth = ({ onLoginSuccess, onContinueAsGuest, initialInfoMessage = "" }) =>
           localStorage.setItem("buddy_last_name", fullName);
         }
 
+        trackEvent(isRegistering ? "sign_up" : "login", { method: "email" });
         onLoginSuccess(data);
       } else {
         setError(data.error || "Authentication failed. Please check your credentials.");
@@ -142,6 +144,7 @@ const Auth = ({ onLoginSuccess, onContinueAsGuest, initialInfoMessage = "" }) =>
         if (data.full_name) {
           localStorage.setItem("buddy_last_name", data.full_name);
         }
+        trackEvent("login", { method: providerName.toLowerCase() });
         onLoginSuccess(data);
       } else {
         setError(data.error || `${providerName} sign-in failed. Please try again.`);
