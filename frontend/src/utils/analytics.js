@@ -42,11 +42,14 @@ export function applyCookieConsent(choice) {
 
 export function trackEvent(eventName, params = {}) {
   if (typeof window === "undefined") return;
+  const payload = { app_name: APP_NAME, ...params };
+  if (typeof window.gtag === "function") {
+    window.gtag("event", eventName, payload);
+  }
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({
     event: eventName,
-    app_name: APP_NAME,
-    ...params,
+    ...payload,
   });
 }
 

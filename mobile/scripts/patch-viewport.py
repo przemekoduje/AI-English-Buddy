@@ -47,7 +47,10 @@ GTM_SNIPPET = '''<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3)
     });
     window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', app_name: 'speakling_mobile' });
   })();
+  gtag('js', new Date());
+  gtag('config', 'G-CYMHM5EYVS', { cookie_domain: 'auto', app_name: 'speakling_mobile' });
 </script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CYMHM5EYVS"></script>
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3"></script>
 '''
 
@@ -118,8 +121,16 @@ for path in html_files:
         content = content.replace(OLD_VIEWPORT, NEW_VIEWPORT)
         changed = True
 
-    # 2. Inject GTM + Consent Mode v2 & JS blocker before </head>
-    if 'GTM-WTVVCPG3' not in content and '<head>' in content:
+    # 2. Inject/refresh GA4 + GTM + Consent Mode v2 & JS blocker before </head>
+    if '<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) -->' in content:
+        content = re.sub(
+            r'<!-- Google Consent Mode v2 \+ Google Tag Manager \(GTM-WTVVCPG3\) -->.*?<script async src="https://www\.googletagmanager\.com/gtm\.js\?id=GTM-WTVVCPG3"></script>\n?',
+            lambda _: GTM_SNIPPET,
+            content,
+            flags=re.DOTALL,
+        )
+        changed = True
+    elif 'GTM-WTVVCPG3' not in content and '<head>' in content:
         content = content.replace('<head>', '<head>\n' + GTM_SNIPPET, 1)
         changed = True
     if '// Disable pinch-zoom on iOS Safari' in content:
