@@ -18,12 +18,41 @@ DIST_DIR = os.path.join(os.path.dirname(__file__), '..', 'dist')
 OLD_VIEWPORT = 'width=device-width, initial-scale=1, shrink-to-fit=no'
 NEW_VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no'
 
-# Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) for Expo Web
+# Google Consent Mode v2 + GA4 (G-CYMHM5EYVS) + GTM (GTM-WTVVCPG3) for Expo Web
 GTM_SNIPPET = '''<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) -->
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
   (function() {
+    var host = window.location.hostname || '';
+    var isProd = /(^|\\.)przemokoduje\\.com$/i.test(host);
+    var domainPart = isProd ? '; Domain=.przemokoduje.com; Secure' : '';
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var flag = params.get('internal_user');
+      if (flag === '1' || flag === 'true') {
+        document.cookie = 'pk_internal_user=1; Path=/; Max-Age=63072000; SameSite=Lax' + domainPart;
+        if (window.localStorage) localStorage.setItem('przemokoduje_internal_user', '1');
+      } else if (flag === '0' || flag === 'false') {
+        document.cookie = 'pk_internal_user=; Path=/; Max-Age=0; SameSite=Lax';
+        if (isProd) document.cookie = 'pk_internal_user=; Path=/; Max-Age=0; SameSite=Lax; Domain=.przemokoduje.com; Secure';
+        if (window.localStorage) localStorage.removeItem('przemokoduje_internal_user');
+      }
+    } catch (e) {}
+
+    var isInternal = /^(localhost|127\\.0\\.0\\.1)$/i.test(host);
+    try {
+      if (/(?:^|;\\s*)pk_internal_user=1(?:;|$)/.test(document.cookie)) isInternal = true;
+      if (/(?:^|;\\s*)pk_admin_ui=1(?:;|$)/.test(document.cookie)) isInternal = true;
+      if (window.localStorage && localStorage.getItem('przemokoduje_internal_user') === '1') isInternal = true;
+    } catch (e) {}
+
+    window.__PK_INTERNAL_USER__ = isInternal;
+    if (isInternal) {
+      window['ga-disable-G-CYMHM5EYVS'] = true;
+      return;
+    }
+
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ window.dataLayer.push(arguments); };
     var consent = null;
     try {
       var m = document.cookie.match(/(?:^|;\\s*)pk_cookie_consent=(all|essential)/);
@@ -36,7 +65,7 @@ GTM_SNIPPET = '''<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3)
       } catch (e) {}
     }
     var granted = consent === 'all' ? 'granted' : 'denied';
-    gtag('consent', 'default', {
+    window.gtag('consent', 'default', {
       analytics_storage: granted,
       ad_storage: 'denied',
       ad_user_data: 'denied',
@@ -46,12 +75,21 @@ GTM_SNIPPET = '''<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3)
       wait_for_update: 500
     });
     window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', app_name: 'speakling_mobile' });
+    window.gtag('js', new Date());
+    window.gtag('config', 'G-CYMHM5EYVS', { cookie_domain: 'auto', app_name: 'speakling_mobile' });
+
+    var s1 = document.createElement('script');
+    s1.async = true;
+    s1.src = 'https://www.googletagmanager.com/gtag/js?id=G-CYMHM5EYVS';
+    document.head.appendChild(s1);
+
+    var s2 = document.createElement('script');
+    s2.async = true;
+    s2.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3';
+    document.head.appendChild(s2);
   })();
-  gtag('js', new Date());
-  gtag('config', 'G-CYMHM5EYVS', { cookie_domain: 'auto', app_name: 'speakling_mobile' });
 </script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-CYMHM5EYVS"></script>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3"></script>
+<!-- END GTM-WTVVCPG3 -->
 '''
 
 # JS injected right before </head> — blocks pinch-zoom on iOS Safari AND redirects desktop resize to desktop version
@@ -124,7 +162,7 @@ for path in html_files:
     # 2. Inject/refresh GA4 + GTM + Consent Mode v2 & JS blocker before </head>
     if '<!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) -->' in content:
         content = re.sub(
-            r'<!-- Google Consent Mode v2 \+ Google Tag Manager \(GTM-WTVVCPG3\) -->.*?<script async src="https://www\.googletagmanager\.com/gtm\.js\?id=GTM-WTVVCPG3"></script>\n?',
+            r'<!-- Google Consent Mode v2 \+ Google Tag Manager \(GTM-WTVVCPG3\) -->.*?(?:<!-- END GTM-WTVVCPG3 -->|<script async src="https://www\.googletagmanager\.com/gtm\.js\?id=GTM-WTVVCPG3"></script>)\n?',
             lambda _: GTM_SNIPPET,
             content,
             flags=re.DOTALL,

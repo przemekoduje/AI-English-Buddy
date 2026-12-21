@@ -3,11 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Google Consent Mode v2 + Google Tag Manager (GTM-WTVVCPG3) -->
+    <!-- Google Consent Mode v2 + GA4 (G-CYMHM5EYVS) + GTM (GTM-WTVVCPG3) with Internal Traffic Exclusion -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
       (function() {
+        var host = window.location.hostname || '';
+        var isProd = /(^|\.)przemokoduje\.com$/i.test(host);
+        var domainPart = isProd ? '; Domain=.przemokoduje.com; Secure' : '';
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var flag = params.get('internal_user');
+          if (flag === '1' || flag === 'true') {
+            document.cookie = 'pk_internal_user=1; Path=/; Max-Age=63072000; SameSite=Lax' + domainPart;
+            if (window.localStorage) localStorage.setItem('przemokoduje_internal_user', '1');
+            params.delete('internal_user');
+            var q1 = params.toString();
+            window.history.replaceState({}, document.title, window.location.pathname + (q1 ? '?' + q1 : '') + window.location.hash);
+          } else if (flag === '0' || flag === 'false') {
+            document.cookie = 'pk_internal_user=; Path=/; Max-Age=0; SameSite=Lax';
+            if (isProd) document.cookie = 'pk_internal_user=; Path=/; Max-Age=0; SameSite=Lax; Domain=.przemokoduje.com; Secure';
+            if (window.localStorage) localStorage.removeItem('przemokoduje_internal_user');
+            params.delete('internal_user');
+            var q0 = params.toString();
+            window.history.replaceState({}, document.title, window.location.pathname + (q0 ? '?' + q0 : '') + window.location.hash);
+          }
+        } catch (e) {}
+
+        var isInternal = /^(localhost|127\.0\.0\.1)$/i.test(host);
+        try {
+          if (/(?:^|;\s*)pk_internal_user=1(?:;|$)/.test(document.cookie)) isInternal = true;
+          if (/(?:^|;\s*)pk_admin_ui=1(?:;|$)/.test(document.cookie)) isInternal = true;
+          if (window.localStorage && localStorage.getItem('przemokoduje_internal_user') === '1') isInternal = true;
+        } catch (e) {}
+
+        window.__PK_INTERNAL_USER__ = isInternal;
+        if (isInternal) {
+          window['ga-disable-G-CYMHM5EYVS'] = true;
+          return;
+        }
+
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function(){ window.dataLayer.push(arguments); };
         var consent = null;
         try {
           var m = document.cookie.match(/(?:^|;\s*)pk_cookie_consent=(all|essential)/);
@@ -20,7 +55,7 @@
           } catch (e) {}
         }
         var granted = consent === 'all' ? 'granted' : 'denied';
-        gtag('consent', 'default', {
+        window.gtag('consent', 'default', {
           analytics_storage: granted,
           ad_storage: 'denied',
           ad_user_data: 'denied',
@@ -30,12 +65,20 @@
           wait_for_update: 500
         });
         window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', app_name: 'speakling' });
+        window.gtag('js', new Date());
+        window.gtag('config', 'G-CYMHM5EYVS', { send_page_view: false, cookie_domain: 'auto' });
+
+        var s1 = document.createElement('script');
+        s1.async = true;
+        s1.src = 'https://www.googletagmanager.com/gtag/js?id=G-CYMHM5EYVS';
+        document.head.appendChild(s1);
+
+        var s2 = document.createElement('script');
+        s2.async = true;
+        s2.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3';
+        document.head.appendChild(s2);
       })();
-      gtag('js', new Date());
-      gtag('config', 'G-CYMHM5EYVS', { send_page_view: false, cookie_domain: 'auto' });
     </script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CYMHM5EYVS"></script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WTVVCPG3"></script>
     <script>
       (function() {
         var isPhoneDevice = /Mobi|Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent) || 
