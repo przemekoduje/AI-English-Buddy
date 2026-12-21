@@ -738,8 +738,53 @@ def check_rate_limit(bucket_key, max_calls, window_seconds):
         _RATE_LIMIT_BUCKETS[bucket_key] = timestamps
         return True, 0
 
+_AI_GUARD_CACHE = None
+
+def get_ai_guard_config(force_refresh=False):
+    global _AI_GUARD_CACHE
+    now = time.time()
+    if not force_refresh and _AI_GUARD_CACHE and _AI_GUARD_CACHE[0] > now:
+        return dict(_AI_GUARD_CACHE[1])
+    cfg = {"ai_enabled": True, "global_daily_limit": 1500}
+    try:
+        if 'db' in globals() and db is not None:
+            snap = db.collection('system_config').document('ai_guard').get()
+            if snap.exists:
+                d = snap.to_dict() or {}
+                cfg["ai_enabled"] = d.get("ai_enabled", True) is not False
+                gcap = d.get("global_daily_limit")
+                if isinstance(gcap, (int, float)) and gcap >= 0:
+                    cfg["global_daily_limit"] = int(gcap)
+    except Exception as e:
+        print(f"[AI_GUARD] Błąd odczytu konfiguracji: {e}")
+    _AI_GUARD_CACHE = (now + 30.0, cfg)
+    return dict(cfg)
+
+
+@app.route("/api/admin/ai-guard", methods=['GET', 'PUT'])
+def admin_ai_guard():
+    global _AI_GUARD_CACHE
+    user_email = get_user_from_request()
+    if not user_email or not is_admin(user_email):
+        return jsonify({"error": "Brak uprawnień administratora"}), 403
+    if request.method == 'PUT':
+        body = request.get_json(silent=True) or {}
+        updates = {"updated_at": datetime.utcnow().isoformat(), "updated_by": user_email}
+        if isinstance(body.get("ai_enabled"), bool):
+            updates["ai_enabled"] = body["ai_enabled"]
+        if isinstance(body.get("global_daily_limit"), (int, float)) and body["global_daily_limit"] >= 0:
+            updates["global_daily_limit"] = int(body["global_daily_limit"])
+        if 'db' in globals() and db is not None:
+            db.collection('system_config').document('ai_guard').set(updates, merge=True)
+        _AI_GUARD_CACHE = None
+    cfg = get_ai_guard_config(force_refresh=True)
+    today_str = datetime.utcnow().strftime("%Y-%m-%d")
+    global_used = _DAILY_QUOTA_BUCKETS.get(f"{today_str}:__global__:all", 0)
+    return jsonify({"config": cfg, "today": today_str, "today_global_calls": global_used}), 200
+
+
 def enforce_user_ai_quota(user_email, category="llm"):
-    """Enforces burst & daily rate limits per authenticated user to stop runaway loops or cost abuse."""
+    """Enforces global Kill Switch, burst & daily rate limits per authenticated user to stop runaway loops or cost abuse."""
     if not user_email:
         return False, (jsonify({"error": "Wymagane zalogowanie"}), 401)
 
@@ -748,6 +793,10 @@ def enforce_user_ai_quota(user_email, category="llm"):
         if not allowed:
             return False, (jsonify({"error": f"Przekroczono limit bezpieczeństwa zapytań ({retry}s)."}), 429)
         return True, None
+
+    guard_cfg = get_ai_guard_config()
+    if not guard_cfg.get("ai_enabled", True):
+        return False, (jsonify({"error": "Funkcje AI są chwilowo wstrzymane przez administratora. Spróbuj później."}), 503)
 
     sub = get_user_subscription(user_email)
     tier = sub.get("tier", "starter")
@@ -777,16 +826,22 @@ def enforce_user_ai_quota(user_email, category="llm"):
 
     today_str = datetime.utcnow().strftime("%Y-%m-%d")
     daily_key = f"{today_str}:{user_email}:{category}"
+    global_key = f"{today_str}:__global__:all"
     daily_limit = daily_caps.get(category, 200)
+    global_limit = int(guard_cfg.get("global_daily_limit", 1500))
     with _RATE_LIMIT_LOCK:
         if len(_DAILY_QUOTA_BUCKETS) > 10000:
             stale_days = [k for k in _DAILY_QUOTA_BUCKETS if not k.startswith(today_str)]
             for k in stale_days:
                 _DAILY_QUOTA_BUCKETS.pop(k, None)
+        used_global = _DAILY_QUOTA_BUCKETS.get(global_key, 0)
+        if global_limit > 0 and used_global >= global_limit:
+            return False, (jsonify({"error": "Osiągnięto dzienny limit bezpieczeństwa AI platformy. Spróbuj ponownie jutro."}), 429)
         used_today = _DAILY_QUOTA_BUCKETS.get(daily_key, 0)
         if used_today >= daily_limit:
             return False, (jsonify({"error": "Osiągnięto dzienny limit bezpieczeństwa dla tej funkcji. Spróbuj ponownie jutro lub przejdź na wyższy pakiet."}), 429)
         _DAILY_QUOTA_BUCKETS[daily_key] = used_today + 1
+        _DAILY_QUOTA_BUCKETS[global_key] = used_global + 1
 
     return True, None
 
@@ -4329,44 +4384,7 @@ def transcribe_youtube_audio_ai(video_id, user_email=None):
         except Exception as conv_e:
             print(f"ffmpeg conversion note: {conv_e}", flush=True)
 
-        # 3. Krok A: Groq Whisper (jeśli jest skonfigurowany klucz GROQ_API_KEY)
-        groq_key = os.getenv("GROQ_API_KEY")
-        if groq_key:
-            try:
-                print(f"Rozpoczynam transkrypcję Groq Whisper dla {video_id}...", flush=True)
-                with open(audio_to_transcribe, "rb") as af:
-                    ext = os.path.splitext(audio_to_transcribe)[1].lower().replace('.', '')
-                    mime = "audio/mp4" if ext == "m4a" else f"audio/{ext}"
-                    resp = requests.post(
-                        "https://api.groq.com/openai/v1/audio/transcriptions",
-                        headers={"Authorization": f"Bearer {groq_key}"},
-                        files={"file": (os.path.basename(audio_to_transcribe), af, mime)},
-                        data={
-                            "model": "whisper-large-v3",
-                            "response_format": "verbose_json",
-                            "language": "en",
-                            "temperature": 0.0
-                        },
-                        timeout=90
-                    )
-                if resp.ok:
-                    g_data = resp.json()
-                    raw_segs = g_data.get("segments") or []
-                    for seg in raw_segs:
-                        t = (seg.get("text") or "").strip()
-                        if t:
-                            segments_out.append({
-                                "start": round(float(seg.get("start", 0)), 2),
-                                "end": round(float(seg.get("end", 0)), 2),
-                                "text": t
-                            })
-                    if segments_out:
-                        engine_used = "groq_whisper"
-                        print(f"Groq Whisper wygenerował {len(segments_out)} segmentów dla {video_id}", flush=True)
-            except Exception as groq_err:
-                print(f"Błąd Groq Whisper: {groq_err}", flush=True)
-
-        # 4. Krok B: Google Gemini Flash Audio (podstawowy lub fallback)
+        # 3. Google Gemini Flash Audio (wyłączny silnik transkrypcji AI — usunięto zewnętrzny Groq Whisper)
         gemini_key = GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
         if not segments_out and gemini_key:
             try:
