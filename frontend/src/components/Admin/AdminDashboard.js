@@ -67,6 +67,52 @@ const AdminDashboard = ({ user, subscription, onSubscriptionUpdated = () => {} }
   const [roleUpdating, setRoleUpdating] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
 
+  // Stan Globalnego Kill Switcha & limitu dziennego (AI Guard)
+  const [aiGuard, setAiGuard] = useState(null);
+  const [guardDailyCap, setGuardDailyCap] = useState(1500);
+  const [guardSaving, setGuardSaving] = useState(false);
+  const [guardMsg, setGuardMsg] = useState(null);
+
+  const fetchAiGuard = useCallback(async () => {
+    if (!user?.token) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/ai-guard`, {
+        headers: { 'X-Session-Token': user.token }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAiGuard(data);
+        if (data?.config?.global_daily_limit !== undefined) {
+          setGuardDailyCap(data.config.global_daily_limit);
+        }
+      }
+    } catch (e) {}
+  }, [user?.token]);
+
+  const handleUpdateAiGuard = async (patch) => {
+    if (!user?.token) return;
+    setGuardSaving(true);
+    setGuardMsg(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/ai-guard`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-Token': user.token
+        },
+        body: JSON.stringify(patch)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Błąd zapisu ustawień AI Guard');
+      setAiGuard(prev => ({ ...(prev || {}), ...data }));
+      setGuardMsg(patch.ai_enabled === false ? 'AI wstrzymane dla użytkowników (Kill Switch ON)' : 'Zapisano ustawienia bezpieczeństwa AI');
+    } catch (err) {
+      setGuardMsg(`Błąd: ${err.message}`);
+    } finally {
+      setGuardSaving(false);
+    }
+  };
+
   const handleSetRole = async (targetRole) => {
     setRoleUpdating(true);
     setStatusMsg(null);
@@ -191,7 +237,8 @@ const AdminDashboard = ({ user, subscription, onSubscriptionUpdated = () => {} }
 
   useEffect(() => {
     runVerificationAndFetchStats();
-  }, [runVerificationAndFetchStats]);
+    fetchAiGuard();
+  }, [runVerificationAndFetchStats, fetchAiGuard]);
 
   const handleDeleteUserAccount = async (e, targetEmail) => {
     e.stopPropagation();
@@ -444,6 +491,64 @@ const AdminDashboard = ({ user, subscription, onSubscriptionUpdated = () => {} }
           <div className="admin-badge">AI Cost Tracker & Permissions</div>
         </div>
       </div>
+
+      {/* SEKCJA BEZPIECZEŃSTWA AI — KILL SWITCH & DZIENNY LIMIT */}
+      {aiGuard && (
+        <div className="admin-filter-card glass-panel animate-fade-in" style={{ marginBottom: '24px', borderColor: aiGuard.config?.ai_enabled === false ? '#ef4444' : undefined }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+            <div>
+              <div className="filter-card-title" style={{ marginBottom: '4px' }}>
+                <strong>Bezpieczeństwo AI (Kill Switch &amp; Bezpiecznik dzienny)</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: '13px', color: '#475569' }}>
+                Status AI dla użytkowników:{' '}
+                <strong style={{ color: aiGuard.config?.ai_enabled !== false ? '#137333' : '#dc2626' }}>
+                  {aiGuard.config?.ai_enabled !== false ? 'AKTYWNE' : 'WSTRZYMANE (KILL SWITCH)'}
+                </strong>
+                {' '}• Dzisiejsze zapytania (globalnie): <strong>{aiGuard.today_global_calls ?? 0}</strong> / <strong>{aiGuard.config?.global_daily_limit ?? 1500}</strong>
+              </p>
+              {guardMsg && <div style={{ marginTop: '6px', fontSize: '12.5px', fontWeight: 600, color: '#005BBF' }}>{guardMsg}</div>}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: '#334155' }}>
+                <span>Limit/dzień:</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={guardDailyCap}
+                  onChange={(e) => setGuardDailyCap(Number(e.target.value))}
+                  style={{ width: '82px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn-reset-minutes"
+                disabled={guardSaving}
+                onClick={() => handleUpdateAiGuard({ global_daily_limit: Number(guardDailyCap) || 0 })}
+              >
+                Zapisz limit
+              </button>
+              <button
+                type="button"
+                disabled={guardSaving}
+                onClick={() => handleUpdateAiGuard({ ai_enabled: aiGuard.config?.ai_enabled === false })}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '9999px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  background: aiGuard.config?.ai_enabled !== false ? '#dc2626' : '#137333'
+                }}
+              >
+                {aiGuard.config?.ai_enabled !== false ? 'Awaryjnie wyłącz AI' : 'Przywróć AI'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SEKCJA TESTERA UPRAWNIEŃ I PAKIETÓW DLA ADMINA */}
       <div className="admin-simulator-card glass-panel animate-fade-in">
