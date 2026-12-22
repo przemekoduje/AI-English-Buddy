@@ -240,7 +240,7 @@ const HelpFeedback = ({ user, onNavigate }) => {
 
             <div className="help-contact-box">
               <h3>Potrzebujesz bezpośredniej pomocy?</h3>
-              <p>Napisz do nas bezpośrednio na adres: <strong>kontakt@przemokoduje.com</strong></p>
+              <p>Napisz do nas bezpośrednio na adres: <strong>przemek.rakotny@gmail.com</strong></p>
             </div>
 
           </div>
