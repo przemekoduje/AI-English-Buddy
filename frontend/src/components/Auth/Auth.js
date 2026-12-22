@@ -591,7 +591,7 @@ const Auth = ({ onLoginSuccess, onContinueAsGuest, initialInfoMessage = "" }) =>
           >
             Data Deletion
           </a>
-          <button type="button" onClick={() => setInfoMessage("Need help? Reach out to support at kontakt@przemokoduje.com")}>Help</button>
+          <button type="button" onClick={() => setInfoMessage("Need help? Reach out to support at przemek.rakotny@gmail.com")}>Help</button>
         </div>
       </footer>
     </div>
